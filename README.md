@@ -14,7 +14,7 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m jupyterlab
 ```
 
-Open [HealthStudyReport.ipynb](notebooks/HealthStudyReport.ipynb) and choose **Run → Run All Cells**. The notebook reads the included CSV.
+Open [HealthStudyReport.ipynb](notebooks/HealthStudyReport.ipynb) and choose **Run All Cells**. The notebook reads the included CSV (in /data).
 
 ## Notebook layout & statistical methods
 
