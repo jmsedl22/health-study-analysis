@@ -9,6 +9,7 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import PercentFormatter
 
@@ -205,6 +206,74 @@ def plot_pressure_by_smoking(
     plt.close(fig)
 
     return fig
+
+
+@plot_style()
+def plot_exploratory_findings(df: pd.DataFrame) -> Figure:
+    """
+    Shows cholesterol–pressure correlation, and disease by smoking.
+    """
+
+    fig, (corr, prev) = plt.subplots(
+        1, 2, figsize=(9, 3.5), layout="constrained"
+    )
+    _plot_cholesterol_pressure(corr, df)
+    _plot_disease_by_smoking(prev, df)
+    plt.close(fig)
+
+    return fig
+
+
+def _plot_cholesterol_pressure(ax: Axes, df: pd.DataFrame) -> None:
+    """
+    Helper: Compare correlations before and after adjustment for age and weight.
+    """
+    sample = df[["cholesterol", "systolic_bp", "age", "weight"]].dropna()
+    values = np.asarray(sample[["cholesterol", "systolic_bp"]], dtype=float)
+    design = np.column_stack((np.ones(len(sample)), sample[["age", "weight"]]))
+    residuals = values - design @ np.linalg.lstsq(design, values, rcond=None)[0]
+    correlations = [
+        np.corrcoef(pair[:, 0], pair[:, 1])[0, 1]
+        for pair in (values, residuals)
+    ]
+
+    bars = ax.bar(
+        ["Ojusterad", "Justerad för\nålder och vikt"], correlations, color=blue
+    )
+    ax.bar_label(
+        bars, labels=[f"{r:.2f}".replace(".", ",") for r in correlations]
+    )
+    ax.axhline(0, color=reference_line, linewidth=1)
+    ax.set(
+        title="Kolesterol och systoliskt blodtryck",
+        ylabel="Pearsons r",
+        ylim=(-1, 1),
+    )
+
+
+def _plot_disease_by_smoking(ax: Axes, df: pd.DataFrame) -> None:
+    """
+    Helper: Show the observed disease prevalence within each smoking group.
+    """
+
+    groups = (
+        df.groupby("smoker")["disease"]
+        .agg(["sum", "count", "mean"])
+        .reindex(["No", "Yes"])
+    )
+    bars = ax.bar(
+        ["Icke-rökare", "Rökare"], groups["mean"], color=[blue, teal]
+    )
+    labels = [
+        f"{rate:.1%} ({cases}/{n})".replace(".", ",")
+        for cases, n, rate in groups.itertuples(index=False, name=None)
+    ]
+    ax.bar_label(bars, labels=labels, padding=3)
+    ax.set(
+        title="Registrerad sjukdom efter rökstatus", ylabel="Andel med sjukdom"
+    )
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    ax.margins(y=0.2)
 
 
 @plot_style()

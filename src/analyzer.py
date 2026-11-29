@@ -135,6 +135,13 @@ class HealthAnalyzer:
 
         return report_table(power, decimals=3), viz.plot_power(power)
 
+    def plot_exploratory_findings(self) -> Figure:
+        """
+        Shows exploratory findings on the study data.
+        """
+
+        return viz.plot_exploratory_findings(self.data)
+
     def plot_smoking_comparison(self) -> Figure:
         """
         Shows crude and adjusted differences with intervals.
