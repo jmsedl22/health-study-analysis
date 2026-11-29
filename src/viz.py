@@ -45,6 +45,51 @@ def plot_style() -> Generator[None, None, None]:
 
 
 @plot_style()
+def plot_smoking_comparison(comparison: pd.DataFrame) -> Figure:
+    """
+    Plot smoking-group differences and the 95% intervals on one mmHg scale.
+    """
+
+    fig, ax = plt.subplots(figsize=(8, 3.1), layout="constrained")
+    ax.axvline(0, color=reference_line, linestyle="--", linewidth=1)
+    rows = comparison[["lower", "upper", "estimate"]].itertuples(
+        index=False,
+        name=None,
+    )
+
+    for y, ((lower, upper, estimate), colour) in enumerate(
+        zip(rows, [blue, teal])
+    ):
+        ax.hlines(y, lower, upper, color=colour, linewidth=2)
+        ax.plot([lower, upper], [y, y], "|", color=colour, markersize=9)
+        ax.plot(estimate, y, "o", color=colour, markersize=8)
+        label = f"{estimate:+.2f}".replace(".", ",").replace("-", "−")
+        ax.annotate(
+            label,
+            (estimate, y),
+            xytext=(0, 9),
+            textcoords="offset points",
+            ha="center",
+            color=colour,
+            fontweight="bold",
+        )
+
+    ax.set(
+        title=(
+            "Medelskillnad med 95 % bootstrapintervall "
+            f"(n = {comparison['n'].iat[0]})"
+        ),
+        xlabel="Systoliskt blodtryck, rökare minus icke-rökare (mmHg)",
+        yticks=range(len(comparison)),
+        yticklabels=comparison.index,
+        ylim=(len(comparison) - 0.5, -0.6),
+    )
+    ax.grid(axis="x", alpha=0.2)
+
+    return fig
+
+
+@plot_style()
 def plot_blood_pressure(df: pd.DataFrame) -> Figure:
     """
     Show the distribution of systolic pressure and its sample mean.

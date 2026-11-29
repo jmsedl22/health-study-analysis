@@ -236,3 +236,83 @@ def simulate_power(
     power_table.insert(0, "Antal studier", power_repetitions)
 
     return power_table
+
+
+def smoking_comparison(
+    df: pd.DataFrame, *, seed: int, repetitions: int = 5_000
+) -> pd.DataFrame:
+    """
+    Estimates crude and adjusted pressure gaps with 95% intervals.
+
+    Both estimates use participants with a pressure, smoking status, age and
+    weight. Each bootstrap draw resamples whole participants within smoking
+    groups and fits the regression to it.
+    """
+
+    sample = cast(
+        pd.DataFrame,
+        df[["smoker", "age", "weight", "systolic_bp"]].dropna(),
+    )
+    smoking_status = cast(pd.Series, sample["smoker"])
+
+    if not smoking_status.isin(["Yes", "No"]).all():
+        raise ValueError("Smoking status must be Yes or No.")
+
+    numeric = cast(
+        pd.DataFrame, sample[["age", "weight", "systolic_bp"]]
+    ).to_numpy(dtype=float)
+
+    age, weight, pressure = numeric.T
+    smoker = smoking_status.eq("Yes").to_numpy(dtype=bool)
+    groups = (np.flatnonzero(~smoker), np.flatnonzero(smoker))
+
+    if min(map(len, groups)) < 2:
+        raise ValueError(
+            "Both smoking groups need at least two participants."
+        )
+
+    if repetitions < 2:
+        raise ValueError("At least two bootstrap repetitions are required.")
+
+    design = np.column_stack((np.ones(len(sample)), smoker, age, weight))
+
+    def differences(nonsmokers, smokers):
+        """
+        Estimates gaps for the same (possibly resampled) participant rows.
+        """
+
+        rows = np.concatenate((nonsmokers, smokers))
+        coefficients, _, rank, _ = np.linalg.lstsq(
+            design[rows], pressure[rows], rcond=None
+        )
+
+        if rank < design.shape[1]:
+            raise ValueError(
+                "There is a too low rank in this design."
+            )
+
+        crude = pressure[smokers].mean() - pressure[nonsmokers].mean()
+
+        return np.array([crude, coefficients[1]])
+
+    estimates = differences(*groups)
+    interval = stats.bootstrap(
+        groups,
+        differences,
+        vectorized=False,
+        method="percentile",
+        confidence_level=0.95,
+        n_resamples=repetitions,
+        batch=128,
+        rng=np.random.default_rng(seed),
+    ).confidence_interval
+
+    return pd.DataFrame(
+        {
+            "estimate": estimates,
+            "lower": interval.low,
+            "upper": interval.high,
+            "n": len(sample),
+        },
+        index=["Ojusterad", "Justerad för ålder och vikt"],
+    )

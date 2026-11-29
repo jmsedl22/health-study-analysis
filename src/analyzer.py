@@ -5,6 +5,7 @@ Coordinator/Interface class file.
 from pathlib import Path
 from typing import Self
 
+import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.figure import Figure
 from pandas.io.formats.style import Styler
@@ -133,3 +134,24 @@ class HealthAnalyzer:
         )
 
         return report_table(power, decimals=3), viz.plot_power(power)
+
+    def plot_smoking_comparison(self) -> Figure:
+        """
+        Shows crude and adjusted differences with intervals.
+        """
+
+        figure = viz.plot_smoking_comparison(self.smoking_comparison(seed=48))
+        plt.close(figure)
+
+        return figure
+
+    def smoking_comparison(
+        self, *, seed: int, repetitions: int = 5_000
+    ) -> pd.DataFrame:
+        """
+        Compares groups before and after adjustment for age and weight.
+        """
+
+        return metrics.smoking_comparison(
+            self.data, seed=seed, repetitions=repetitions
+        )
