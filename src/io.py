@@ -17,7 +17,9 @@ DEFAULT_DATA_PATH = (
 
 @dataclass(frozen=True)
 class HealthRecord:
-    """Health record structure, as expected from the given .csv file."""
+    """
+    Health record structure, as expected from the given .csv file.
+    """
 
     id: int
     age: int
@@ -31,7 +33,9 @@ class HealthRecord:
 
 
 def read_csv(path: str | Path) -> list[list[str]]:
-    """Read a UTF-8 CSV file, optionally with a BOM."""
+    """
+    Read a UTF-8 CSV file, optionally with a BOM.
+    """
 
     with Path(path).open(encoding="utf-8-sig", newline="") as file:
         return list(csv.reader(file, strict=True))
@@ -40,7 +44,9 @@ def read_csv(path: str | Path) -> list[list[str]]:
 def import_health_study_dataset(
     path: str | Path = DEFAULT_DATA_PATH
 ) -> list[HealthRecord]:
-    """Reads and validates the structure and numeric types of the dataset."""
+    """
+    Reads and validates the structure and numeric types of the dataset.
+    """
 
     path = Path(path)
     rows = read_csv(path)
@@ -50,10 +56,14 @@ def import_health_study_dataset(
 
     header, *data_rows = rows
     field_names = [field.name for field in fields(HealthRecord)]
+
     if len(header) != len(field_names) or set(header) != set(field_names):
-        raise ValueError(f"{path}, CSV header: expected columns {', '.join(field_names)}")
+        raise ValueError(
+            f"{path}, CSV header: expected columns {', '.join(field_names)}"
+        )
 
     records = []
+
     for row_number, row in enumerate(data_rows, start=2):
         if len(row) != len(header):
             raise ValueError(
